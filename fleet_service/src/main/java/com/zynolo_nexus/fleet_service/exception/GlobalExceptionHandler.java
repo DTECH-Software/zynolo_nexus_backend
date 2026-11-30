@@ -21,14 +21,29 @@ public class GlobalExceptionHandler {
 
     private final ResponseMessageHelper messages;
 
+    @ExceptionHandler(FleetException.class)
+    public ResponseEntity<MessageResponseDTO<Object>> handleFleetException(FleetException ex) {
+        FleetErrorCode code = ex.getErrorCode();
+        Object detailErrors = ex.getErrors() != null ? ex.getErrors() : ex.getMessage();
+        return ResponseEntity.status(code.getHttpStatus()).body(MessageResponseDTO.builder()
+                .success(false)
+                .message(ex.getMessage())
+                .data(null)
+                .errors(detailErrors)
+                .errorCode(code.getCode())
+                .responseTime(LocalDateTime.now())
+                .build());
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<MessageResponseDTO<Object>> handleUnreadable(HttpMessageNotReadableException ex) {
-        return ResponseEntity.badRequest().body(MessageResponseDTO.builder()
+        FleetErrorCode code = FleetErrorCode.INVALID_REQUEST_BODY;
+        return ResponseEntity.status(code.getHttpStatus()).body(MessageResponseDTO.builder()
                 .success(false)
                 .message(messages.get("common.error.unreadable"))
                 .data(null)
                 .errors(ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : null)
-                .errorCode(400)
+                .errorCode(code.getCode())
                 .responseTime(LocalDateTime.now())
                 .build());
     }
@@ -37,15 +52,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<MessageResponseDTO<Object>> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
-            errors.put(fieldError.getField(), fieldError.getDefaultMessage());
+            errors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
         }
 
-        return ResponseEntity.badRequest().body(MessageResponseDTO.builder()
+        FleetErrorCode code = FleetErrorCode.VALIDATION_FAILED;
+        return ResponseEntity.status(code.getHttpStatus()).body(MessageResponseDTO.builder()
                 .success(false)
                 .message(messages.get("common.error.validation"))
                 .data(null)
                 .errors(errors)
-                .errorCode(400)
+                .errorCode(code.getCode())
                 .responseTime(LocalDateTime.now())
                 .build());
     }
@@ -57,7 +73,7 @@ public class GlobalExceptionHandler {
                 .message(ex.getMessage())
                 .data(null)
                 .errors(null)
-                .errorCode(404)
+                .errorCode("ZFS-007")
                 .responseTime(LocalDateTime.now())
                 .build());
     }
@@ -69,19 +85,20 @@ public class GlobalExceptionHandler {
                 .message(ex.getMessage())
                 .data(null)
                 .errors(null)
-                .errorCode(400)
+                .errorCode("ZFS-001")
                 .responseTime(LocalDateTime.now())
                 .build());
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<MessageResponseDTO<Object>> handleGeneric(Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(MessageResponseDTO.builder()
+        FleetErrorCode code = FleetErrorCode.UNEXPECTED_ERROR;
+        return ResponseEntity.status(code.getHttpStatus()).body(MessageResponseDTO.builder()
                 .success(false)
                 .message(messages.get("common.error.unexpected"))
                 .data(null)
                 .errors(ex.getMessage())
-                .errorCode(500)
+                .errorCode(code.getCode())
                 .responseTime(LocalDateTime.now())
                 .build());
     }

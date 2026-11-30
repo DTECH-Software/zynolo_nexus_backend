@@ -71,7 +71,7 @@ public class TransportRequestCreateController {
                 .message(message)
                 .data(data)
                 .errors(null)
-                .errorCode(0)
+                .errorCode("0")
                 .responseTime(LocalDateTime.now())
                 .build();
     }

@@ -24,7 +24,7 @@ public class FleetHealthController {
                 .message(messages.get("fleet.health.success"))
                 .data(Map.of("service", "fleet_service", "status", "UP"))
                 .errors(null)
-                .errorCode(0)
+                .errorCode("0")
                 .responseTime(LocalDateTime.now())
                 .build();
     }

@@ -18,7 +18,7 @@ public class MessageResponseDTO<T> {
     private String message;
     private T data;
     private Object errors;
-    private int errorCode;
+    private String errorCode;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime responseTime;

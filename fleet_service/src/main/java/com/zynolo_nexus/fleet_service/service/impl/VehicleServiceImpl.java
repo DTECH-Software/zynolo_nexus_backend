@@ -15,8 +15,8 @@ import com.zynolo_nexus.fleet_service.dto.response.VehicleListItemDto;
 import com.zynolo_nexus.fleet_service.dto.response.VehiclePrivilegesDto;
 import com.zynolo_nexus.fleet_service.dto.response.VehicleReferenceDataDto;
 import com.zynolo_nexus.fleet_service.enums.MasterStatus;
-import com.zynolo_nexus.fleet_service.exception.BadRequestException;
-import com.zynolo_nexus.fleet_service.exception.ResourceNotFoundException;
+import com.zynolo_nexus.fleet_service.exception.FleetErrorCode;
+import com.zynolo_nexus.fleet_service.exception.FleetException;
 import com.zynolo_nexus.fleet_service.model.FleetVehicle;
 import com.zynolo_nexus.fleet_service.repository.FleetVehicleRepository;
 import com.zynolo_nexus.fleet_service.service.VehicleService;
@@ -85,12 +85,18 @@ public class VehicleServiceImpl implements VehicleService {
         String normalized = normalizeRegistration(registration);
 
         if (fleetVehicleRepository.existsByCompanyIdAndRegistrationNormalized(companyId, normalized)) {
-            throw new BadRequestException("Vehicle registration already exists: " + registration);
+            throw new FleetException(
+                    FleetErrorCode.DUPLICATE_VEHICLE_REGISTRATION,
+                    "Vehicle registration already exists: " + registration
+            );
         }
 
         Integer capacity = request.getPassengerCapacity();
         if (capacity == null || capacity < 1) {
-            throw new BadRequestException("passengerCapacity must be a positive whole number");
+            throw new FleetException(
+                    FleetErrorCode.INVALID_PASSENGER_CAPACITY,
+                    "passengerCapacity must be a positive whole number"
+            );
         }
 
         FleetVehicle vehicle = new FleetVehicle();
@@ -121,12 +127,18 @@ public class VehicleServiceImpl implements VehicleService {
         String registration = trimRequired(request.getRegistration(), "registration");
         String normalized = normalizeRegistration(registration);
         if (fleetVehicleRepository.existsByCompanyIdAndRegistrationNormalizedAndIdNot(companyId, normalized, vehicle.getId())) {
-            throw new BadRequestException("Vehicle registration already exists: " + registration);
+            throw new FleetException(
+                    FleetErrorCode.DUPLICATE_VEHICLE_REGISTRATION,
+                    "Vehicle registration already exists: " + registration
+            );
         }
 
         Integer capacity = request.getPassengerCapacity();
         if (capacity == null || capacity < 1) {
-            throw new BadRequestException("passengerCapacity must be a positive whole number");
+            throw new FleetException(
+                    FleetErrorCode.INVALID_PASSENGER_CAPACITY,
+                    "passengerCapacity must be a positive whole number"
+            );
         }
 
         vehicle.setRegistration(registration);
@@ -180,7 +192,10 @@ public class VehicleServiceImpl implements VehicleService {
     private FleetVehicle getByIdForCompany(Long id) {
         Long companyId = requireCompanyId();
         return fleetVehicleRepository.findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with ID: " + id));
+                .orElseThrow(() -> new FleetException(
+                        FleetErrorCode.VEHICLE_NOT_FOUND,
+                        "Vehicle not found with ID: " + id
+                ));
     }
 
     private Long requireCompanyId() {
@@ -189,7 +204,10 @@ public class VehicleServiceImpl implements VehicleService {
             companyId = defaultCompanyId;
         }
         if (companyId == null) {
-            throw new BadRequestException("Company context is required");
+            throw new FleetException(
+                    FleetErrorCode.MISSING_COMPANY_CONTEXT,
+                    "Company context is required"
+            );
         }
         return companyId;
     }
@@ -268,7 +286,10 @@ public class VehicleServiceImpl implements VehicleService {
         try {
             return MasterStatus.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (Exception ex) {
-            throw new BadRequestException("Invalid status: " + value);
+            throw new FleetException(
+                    FleetErrorCode.INVALID_STATUS,
+                    "Invalid status: " + value
+            );
         }
     }
 
@@ -304,7 +325,10 @@ public class VehicleServiceImpl implements VehicleService {
 
     private String trimRequired(String value, String field) {
         if (!hasText(value)) {
-            throw new BadRequestException(field + " is required");
+            throw new FleetException(
+                    FleetErrorCode.VALIDATION_FAILED,
+                    field + " is required"
+            );
         }
         return value.trim();
     }

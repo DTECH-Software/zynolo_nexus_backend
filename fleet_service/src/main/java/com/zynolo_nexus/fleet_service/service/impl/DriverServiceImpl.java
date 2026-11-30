@@ -17,8 +17,8 @@ import com.zynolo_nexus.fleet_service.dto.response.DriverVehicleOptionDto;
 import com.zynolo_nexus.fleet_service.dto.response.ReferenceOptionDto;
 import com.zynolo_nexus.fleet_service.enums.DriverAvailability;
 import com.zynolo_nexus.fleet_service.enums.MasterStatus;
-import com.zynolo_nexus.fleet_service.exception.BadRequestException;
-import com.zynolo_nexus.fleet_service.exception.ResourceNotFoundException;
+import com.zynolo_nexus.fleet_service.exception.FleetErrorCode;
+import com.zynolo_nexus.fleet_service.exception.FleetException;
 import com.zynolo_nexus.fleet_service.model.FleetDriver;
 import com.zynolo_nexus.fleet_service.model.FleetVehicle;
 import com.zynolo_nexus.fleet_service.repository.FleetDriverRepository;
@@ -105,7 +105,10 @@ public class DriverServiceImpl implements DriverService {
         String normalizedMobile = normalizeMobile(mobile);
 
         if (fleetDriverRepository.existsByCompanyIdAndMobileNormalized(companyId, normalizedMobile)) {
-            throw new BadRequestException("Driver mobile already exists: " + mobile);
+            throw new FleetException(
+                    FleetErrorCode.DUPLICATE_DRIVER_MOBILE,
+                    "Driver mobile already exists: " + mobile
+            );
         }
 
         Long usualVehicleId = resolveUsualVehicleId(companyId, request.getUsualVehicleId());
@@ -141,7 +144,10 @@ public class DriverServiceImpl implements DriverService {
         String mobile = trimRequired(request.getMobile(), "mobile");
         String normalizedMobile = normalizeMobile(mobile);
         if (fleetDriverRepository.existsByCompanyIdAndMobileNormalizedAndIdNot(companyId, normalizedMobile, driver.getId())) {
-            throw new BadRequestException("Driver mobile already exists: " + mobile);
+            throw new FleetException(
+                    FleetErrorCode.DUPLICATE_DRIVER_MOBILE,
+                    "Driver mobile already exists: " + mobile
+            );
         }
 
         driver.setName(trimRequired(request.getName(), "name"));
@@ -202,7 +208,10 @@ public class DriverServiceImpl implements DriverService {
     private FleetDriver getByIdForCompany(Long id) {
         Long companyId = requireCompanyId();
         return fleetDriverRepository.findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Driver not found with ID: " + id));
+                .orElseThrow(() -> new FleetException(
+                        FleetErrorCode.DRIVER_NOT_FOUND,
+                        "Driver not found with ID: " + id
+                ));
     }
 
     private Long resolveUsualVehicleId(Long companyId, Long vehicleId) {
@@ -210,7 +219,10 @@ public class DriverServiceImpl implements DriverService {
             return null;
         }
         fleetVehicleRepository.findByIdAndCompanyId(vehicleId, companyId)
-                .orElseThrow(() -> new BadRequestException("Usual vehicle not found with ID: " + vehicleId));
+                .orElseThrow(() -> new FleetException(
+                        FleetErrorCode.INVALID_USUAL_VEHICLE,
+                        "Usual vehicle not found with ID: " + vehicleId
+                ));
         return vehicleId;
     }
 
@@ -246,7 +258,10 @@ public class DriverServiceImpl implements DriverService {
             companyId = defaultCompanyId;
         }
         if (companyId == null) {
-            throw new BadRequestException("Company context is required");
+            throw new FleetException(
+                    FleetErrorCode.MISSING_COMPANY_CONTEXT,
+                    "Company context is required"
+            );
         }
         return companyId;
     }
@@ -342,21 +357,30 @@ public class DriverServiceImpl implements DriverService {
         try {
             return MasterStatus.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (Exception ex) {
-            throw new BadRequestException("Invalid status: " + value);
+            throw new FleetException(
+                    FleetErrorCode.INVALID_STATUS,
+                    "Invalid status: " + value
+            );
         }
     }
 
     private DriverAvailability parseAvailability(String value, DriverAvailability fallback) {
         if (!hasText(value)) {
             if (fallback == null) {
-                throw new BadRequestException("Invalid availability");
+                throw new FleetException(
+                        FleetErrorCode.INVALID_DRIVER_AVAILABILITY,
+                        "Invalid availability"
+                );
             }
             return fallback;
         }
         try {
             return DriverAvailability.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (Exception ex) {
-            throw new BadRequestException("Invalid availability: " + value);
+            throw new FleetException(
+                    FleetErrorCode.INVALID_DRIVER_AVAILABILITY,
+                    "Invalid availability: " + value
+            );
         }
     }
 
@@ -396,7 +420,10 @@ public class DriverServiceImpl implements DriverService {
 
     private String trimRequired(String value, String field) {
         if (!hasText(value)) {
-            throw new BadRequestException(field + " is required");
+            throw new FleetException(
+                    FleetErrorCode.VALIDATION_FAILED,
+                    field + " is required"
+            );
         }
         return value.trim();
     }
