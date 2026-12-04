@@ -28,6 +28,7 @@ import com.zynolo_nexus.fleet_service.repository.FleetTripRepository;
 import com.zynolo_nexus.fleet_service.repository.FleetVehicleRepository;
 import com.zynolo_nexus.fleet_service.service.TodayScheduleService;
 import com.zynolo_nexus.fleet_service.service.support.PagePrivilegeResolver;
+import com.zynolo_nexus.fleet_service.enums.DriverAvailability;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -207,9 +208,15 @@ public class TodayScheduleServiceImpl implements TodayScheduleService {
     private FleetDriver requireActiveDriver(Long companyId, Long driverId) {
         FleetDriver driver = fleetDriverRepository.findByIdAndCompanyId(driverId, companyId)
                 .orElseThrow(() -> new BadRequestException("Driver not found with ID: " + driverId));
+
         if (driver.getStatus() != MasterStatus.ACTIVE) {
             throw new BadRequestException("Driver must be ACTIVE");
         }
+
+        if (driver.getAvailability() != DriverAvailability.AVAILABLE) {
+            throw new BadRequestException("Driver is currently UNAVAILABLE and cannot be assigned");
+        }
+
         return driver;
     }
 
